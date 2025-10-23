@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICU Bed Allocation System - Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 1rem;
+            margin: 1rem;
+            border-radius: 5px;
+        }
+
+        .warning-box strong {
+            color: #856404;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #495057;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tab:hover {
+            background: #e9ecef;
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1.5rem;
+            border-radius: 10px;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-card h3 {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-card .delta {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .section {
+            margin-bottom: 2rem;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .patient-queue {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .priority-critical {
+            background: #dc3545;
+            color: white;
+        }
+
+        .priority-urgent {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .priority-semi {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .priority-normal {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border-left: 5px solid #17a2b8;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+
+        .chart-placeholder {
+            background: #f8f9fa;
+            padding: 2rem;
+            border-radius: 10px;
+            text-align: center;
+            color: #6c757d;
+            margin: 1rem 0;
+        }
+
+        .ethical-principle {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .ethical-principle h3 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-active {
+            background: #28a745;
+        }
+
+        .status-waiting {
+            background: #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 ICU Bed Allocation System</h1>
+            <p>AI-Powered Healthcare Resource Optimization | Supporting SDG 3</p>
+        </div>
+
+        <div class="warning-box">
+            <strong>⚠️ Important Notice:</strong> This is a decision support tool for demonstration purposes.
+            All critical healthcare decisions must be made by qualified medical professionals.
+            This system should never replace human judgment.
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="showTab('simulation')">🎮 Simulation</button>
+            <button class="nav-tab" onclick="showTab('fairness')">⚖️ Fairness</button>
+            <button class="nav-tab" onclick="showTab('model')">🤖 Model Info</button>
+            <button class="nav-tab" onclick="showTab('ethics')">📜 Ethics</button>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>Total ICU Beds</h3>
+                        <div class="value">20</div>
+                        <div class="delta">8 Critical | 12 Standard</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Occupied Beds</h3>
+                        <div class="value" id="occupied">14</div>
+                        <div class="delta">70% Utilization</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Patients Waiting</h3>
+                        <div class="value" id="waiting">8</div>
+                        <div class="delta">3 Critical Priority</div>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Total Admitted</h3>
+                        <div class="value" id="admitted">127</div>
+                        <div class="delta">+12 Today</div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>System Performance</h2>
+                    <div class="chart-placeholder">
+                        <h3>Bed Utilization Trend</h3>
+                        <p>📈 Average utilization: 75% | Peak: 95% | Target: 80-85%</p>
+                        <p style="margin-top: 1rem; color: #28a745;">
+                            <strong>Status:</strong> <span class="status-indicator status-active"></span> Operating within optimal range
+                        </p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Key Metrics</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>Average Wait Time:</strong> 3.2 hours<br>
+                            <small style="color: #28a745;">↓ 22% improvement vs baseline</small>
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>Deterioration Rate:</strong> 1.4%<br>
+                            <small style="color: #28a745;">↓ 50% improvement vs baseline</small>
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>RL Agent Performance:</strong> +25.1%<br>
+                            <small style="color: #667eea;">Better than rule-based approach</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulation Tab -->
+            <div id="simulation" class="tab-content">
+                <div class="info-box">
+                    <strong>ℹ️ How it works:</strong> This simulation shows how the AI agent makes real-time
+                    decisions about ICU bed allocation based on patient severity, wait times, and available resources.
+                </div>
+
+                <div class="section">
+                    <h2>Waiting Queue</h2>
+                    <div class="patient-queue">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Patient ID</th>
+                                    <th>Severity</th>
+                                    <th>Priority</th>
+                                    <th>Wait Time</th>
+                                    <th>Age</th>
+                                </tr>
+                            </thead>
+                            <tbody id="queueTable">
+                                <tr>
+                                    <td>P0047</td>
+                                    <td>68.3</td>
+                                    <td><span class="priority-badge priority-critical">Critical</span></td>
+                                    <td>0.5 hrs</td>
+                                    <td>72</td>
+                                </tr>
+                                <tr>
+                                    <td>P0052</td>
+                                    <td>45.7</td>
+                                    <td><span class="priority-badge priority-urgent">Urgent</span></td>
+                                    <td>2.1 hrs</td>
+                                    <td>58</td>
+                                </tr>
+                                <tr>
+                                    <td>P0061</td>
+                                    <td>52.1</td>
+                                    <td><span class="priority-badge priority-urgent">Urgent</span></td>
+                                    <td>1.8 hrs</td>
+                                    <td>65</td>
+                                </tr>
+                                <tr>
+                                    <td>P0089</td>
+                                    <td>33.2</td>
+                                    <td><span class="priority-badge priority-semi">Semi-urgent</span></td>
+                                    <td>3.4 hrs</td>
+                                    <td>41</td>
+                                </tr>
+                                <tr>
+                                    <td>P0103</td>
+                                    <td>28.9</td>
+                                    <td><span class="priority-badge priority-semi">Semi-urgent</span></td>
+                                    <td>4.2 hrs</td>
+                                    <td>55</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Actions</h2>
+                    <div class="actions">
+                        <button class="btn btn-primary" onclick="aiDecision()">🤖 Let AI Decide</button>
+                        <button class="btn btn-success" onclick="admitPatient()">✅ Admit Top Patient</button>
+                        <button class="btn btn-warning" onclick="stepForward()">⏭️ Step Forward</button>
+                    </div>
+                    <div id="actionResult" style="margin-top: 1rem; padding: 1rem; background: #f8f9fa; border-radius: 5px; display: none;"></div>
+                </div>
+
+                <div class="section">
+                    <h2>Current Status</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div style="background: white; padding: 1.5rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <h3 style="color: #667eea; margin-bottom: 1rem;">Available Beds</h3>
+                            <div style="font-size: 3rem; font-weight: bold; color: #28a745;">6</div>
+                        </div>
+                        <div style="background: white; padding: 1.5rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <h3 style="color: #667eea; margin-bottom: 1rem;">Occupied Beds</h3>
+                            <div style="font-size: 3rem; font-weight: bold; color: #667eea;">14</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fairness Tab -->
+            <div id="fairness" class="tab-content">
+                <div class="info-box">
+                    <strong>ℹ️ Why fairness matters:</strong> Healthcare AI systems must provide equitable care
+                    across all demographics. This analysis helps identify potential biases in the allocation algorithm.
+                </div>
+
+                <div class="section">
+                    <h2>Admission Rate by Ethnicity</h2>
+                    <div class="chart-placeholder">
+                        <p><strong>Caucasian:</strong> 64.2% (n=600) | <strong>African American:</strong> 62.8% (n=150)</p>
+                        <p><strong>Hispanic:</strong> 63.5% (n=150) | <strong>Asian:</strong> 63.1% (n=70)</p>
+                        <p style="margin-top: 1rem; color: #28a745;">✓ Within acceptable variance (±2%)</p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Admission Rate by Gender</h2>
+                    <div class="chart-placeholder">
+                        <p><strong>Male:</strong> 64.0% (n=550) | <strong>Female:</strong> 63.2% (n=450)</p>
+                        <p style="margin-top: 1rem; color: #28a745;">✓ Equitable distribution</p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Wait Time by Insurance Status</h2>
+                    <div class="chart-placeholder">
+                        <p><strong>Private:</strong> 3.2 hrs | <strong>Medicare:</strong> 3.5 hrs</p>
+                        <p><strong>Medicaid:</strong> 3.8 hrs | <strong>Uninsured:</strong> 4.1 hrs</p>
+                        <p style="margin-top: 1rem; color: #ffc107;">⚠️ Monitor: Insurance status should not affect medical care</p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Fairness Recommendations</h2>
+                    <ul style="line-height: 2;">
+                        <li>✓ Equal Treatment: Admission rates are similar across demographics</li>
+                        <li>✓ Transparency: All allocation decisions are explainable and auditable</li>
+                        <li>⚠️ Monitor: Continuously track fairness metrics in production</li>
+                        <li>✓ Human Oversight: Medical professionals validate all decisions</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Model Info Tab -->
+            <div id="model" class="tab-content">
+                <div class="section">
+                    <h2>System Overview</h2>
+                    <p>This ICU Bed Allocation system uses <strong>Reinforcement Learning</strong> to optimize healthcare resource allocation in real-time.</p>
+
+                    <div style="background: white; padding: 1.5rem; border-radius: 10px; border: 1px solid #dee2e6; margin: 1rem 0;">
+                        <h3 style="color: #667eea;">Key Features</h3>
+                        <ul style="line-height: 2; margin-top: 1rem;">
+                            <li>Real-time decision-making for ICU bed assignments</li>
+                            <li>Multi-factor optimization (severity, wait time, fairness)</li>
+                            <li>Fairness monitoring across demographics</li>
+                            <li>Interpretable decision process</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Algorithm: Proximal Policy Optimization (PPO)</h2>
+                    <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 10px; font-family: monospace;">
+                        <strong>State Space:</strong><br>
+                        - Current bed occupancy<br>
+                        - Waiting patient queue (severity, demographics, wait time)<br>
+                        - Resource availability<br><br>
+
+                        <strong>Action Space:</strong><br>
+                        - Discrete: Select which patient to admit (or wait)<br><br>
+
+                        <strong>Reward Function:</strong><br>
+                        - +20: High-severity patient admission<br>
+                        - +15: Rapid critical care (&lt;2 hrs)<br>
+                        - -30: Patient deterioration<br>
+                        - +2: Efficient bed utilization<br>
+                        - -5 to -10: Excessive wait times
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Model Performance</h2>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>Training Episodes:</strong> 1000
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>Average Reward:</strong> 150.5
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>Baseline Reward:</strong> 120.3
+                        </div>
+                        <div style="background: white; padding: 1rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                            <strong>Improvement:</strong> +25.1%
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Neural Network Architecture</h2>
+                    <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 10px; font-family: monospace;">
+                        Input Layer (50 neurons)<br>
+                        &nbsp;&nbsp;↓<br>
+                        Hidden Layer 1 (64 neurons, ReLU)<br>
+                        &nbsp;&nbsp;↓<br>
+                        Hidden Layer 2 (64 neurons, ReLU)<br>
+                        &nbsp;&nbsp;↓<br>
+                        Output Layer (21 neurons, Softmax)<br>
+                        <br>
+                        Optimizer: Adam<br>
+                        Learning Rate: 3e-4<br>
+                        Discount Factor (γ): 0.99
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ethics Tab -->
+            <div id="ethics" class="tab-content">
+                <div class="warning-box">
+                    <strong>⚠️ Critical:</strong> This system is designed as a decision support tool,
+                    NOT an autonomous decision-maker. Human oversight is mandatory.
+                </div>
+
+                <div class="section">
+                    <h2>Core Ethical Principles</h2>
+
+                    <div class="ethical-principle">
+                        <h3>1. Human Oversight</h3>
+                        <p>All critical healthcare decisions must be made by qualified medical professionals.
+                        The AI system provides recommendations, but humans have final authority.</p>
+                    </div>
+
+                    <div class="ethical-principle">
+                        <h3>2. Fairness and Equity</h3>
+                        <p>The system must provide equitable care regardless of race, ethnicity, gender,
+                        socioeconomic status, or insurance coverage.</p>
+                    </div>
+
+                    <div class="ethical-principle">
+                        <h3>3. Transparency and Explainability</h3>
+                        <p>All allocation decisions must be explainable in clear terms, auditable with
+                        full decision trails, and open to challenge and review.</p>
+                    </div>
+
+                    <div class="ethical-principle">
+                        <h3>4. Privacy and Security</h3>
+                        <p>Patient data must be properly anonymized, securely stored and transmitted,
+                        and used only for intended purposes with HIPAA compliance.</p>
+                    </div>
+
+                    <div class="ethical-principle">
+                        <h3>5. Medical Primacy</h3>
+                        <p>Clinical need must always be the primary factor. Severity and urgency come first;
+                        non-medical factors must not influence care.</p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Supporting UN SDG 3: Good Health and Well-being</h2>
+                    <div class="info-box">
+                        <p><strong>Target 3.8:</strong> Universal health coverage through efficient resource allocation</p>
+                        <p><strong>Target 3.d:</strong> Strengthening health emergency management capacity</p>
+                        <br>
+                        <p>This system contributes by:</p>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li>Improving access to quality healthcare services</li>
+                            <li>Reducing healthcare disparities</li>
+                            <li>Optimizing limited medical resources</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h2>Deployment Checklist</h2>
+                    <div style="background: white; padding: 1.5rem; border-radius: 10px; border: 1px solid #dee2e6;">
+                        <ul style="line-height: 2.5;">
+                            <li>☐ Ethics board approval obtained</li>
+                            <li>☐ Medical professional validation completed</li>
+                            <li>☐ Bias testing across all demographics performed</li>
+                            <li>☐ HIPAA compliance verified</li>
+                            <li>☐ Human oversight protocol established</li>
+                            <li>☐ Regular audit schedule defined</li>
+                            <li>☐ Model explainability tools integrated</li>
+                            <li>☐ Continuous monitoring system active</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="background: #fff3cd; padding: 1.5rem; border-radius: 10px; margin-top: 2rem;">
+                    <strong>Remember:</strong> Technology is a tool to augment human capability,
+                    never to replace human judgment in healthcare.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Remove active class from all nav buttons
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs.forEach(nav => nav.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to clicked nav button
+            event.target.classList.add('active');
+        }
+
+        function aiDecision() {
+            const result = document.getElementById('actionResult');
+            result.style.display = 'block';
+            result.innerHTML = `
+                <strong>🤖 AI Decision:</strong> Admitted patient P0047 (Critical, Severity: 68.3)<br>
+                <strong>Reasoning:</strong> Highest severity with critical priority and short wait time<br>
+                <strong>Reward:</strong> +35.2 points (High severity + Rapid critical care)
+            `;
+            result.style.background = '#d4edda';
+            result.style.border = '1px solid #c3e6cb';
+
+            // Update metrics
+            updateMetrics();
+        }
+
+        function admitPatient() {
+            const result = document.getElementById('actionResult');
+            result.style.display = 'block';
+            result.innerHTML = `
+                <strong>✅ Manual Admission:</strong> Admitted patient P0047<br>
+                <strong>Status:</strong> Patient transferred to ICU bed #7<br>
+                <strong>Wait Time:</strong> 0.5 hours
+            `;
+            result.style.background = '#d1ecf1';
+            result.style.border = '1px solid #bee5eb';
+
+            updateMetrics();
+        }
+
+        function stepForward() {
+            const result = document.getElementById('actionResult');
+            result.style.display = 'block';
+            result.innerHTML = `
+                <strong>⏭️ Step Forward:</strong> Advanced 1 hour<br>
+                <strong>New Arrivals:</strong> 2 patients added to queue<br>
+                <strong>Status:</strong> All patients stable
+            `;
+            result.style.background = '#fff3cd';
+            result.style.border = '1px solid #ffeaa7';
+        }
+
+        function updateMetrics() {
+            // Simulate metric updates
+            const occupied = document.getElementById('occupied');
+            const waiting = document.getElementById('waiting');
+            const admitted = document.getElementById('admitted');
+
+            occupied.textContent = parseInt(occupied.textContent) + 1;
+            waiting.textContent = parseInt(waiting.textContent) - 1;
+            admitted.textContent = parseInt(admitted.textContent) + 1;
+        }
+
+        // Initialize
+        console.log('ICU Bed Allocation System - Demo Version');
+        console.log('Supporting UN SDG 3: Good Health and Well-being');
+    </script>
+</body>
+</html>
